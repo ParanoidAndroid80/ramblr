@@ -189,6 +189,8 @@ APK.
 
 | Model | Size | Notes |
 |---|---:|---|
+| GigaAM v4 CTC E2E | 243 MB | Russian and English, punctuated · MIT · [pinned ONNX conversion](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/main/ctc-e2e) |
+| GigaAM v3 E2E | 232 MB | Russian, punctuated · MIT |
 | Parakeet 0.6B (v3) | 487 MB | **Recommended default** · 2.38% WER · CC-BY-4.0 · 25 languages |
 | Parakeet Unified 0.6B | 501 MB | Best quality (1.67% WER) · non-free NVIDIA license, consent-gated |
 | Canary 180M Flash | 153 MB | Multilingual (en/es/de/fr), punctuated · 2.44% WER |

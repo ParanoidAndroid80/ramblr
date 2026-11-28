@@ -173,6 +173,22 @@ data class Model(
 // the one non-tiered "alternative architecture" entry (multilingual, punctuated) and is
 // interleaved by its own real quality standing, not pinned to the bottom.
 val MODEL_CATALOG = listOf(
+    // Community ONNX export of the MIT-licensed GigaAM v4 CTC E2E checkpoint.
+    // Its NeMo CTC-compatible graph and tokens are documented and verified with sherpa-onnx
+    // by the exporter. Pin both files to a Hugging Face revision and SHA-256 so a later
+    // replacement cannot silently change the model installed on users' devices.
+    Model(
+        name = "GigaAM v4 (RU/EN, с пунктуацией)",
+        archive = "giga-am-v4-e2e-ctc-int8",
+        sizeMb = 243,
+        quality = "Русская и английская речь · пунктуация и числа",
+        sourceUrl = "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e",
+        parts = listOf(
+            ModelPart("model.int8.onnx", "0f61ec8ca69517cb68e24531c5000053b80ab84cf7071cc294571edfae493462", 243),
+            ModelPart("tokens.txt", "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e", 1),
+        ),
+        license = ModelLicense("MIT", "https://github.com/salute-developers/GigaAM/blob/main/LICENSE", isFree = true),
+    ),
     Model(
         name = "GigaAM v3 (RU, с пунктуацией)",
         archive = "giga-am-v3-e2e-rnnt-ru",

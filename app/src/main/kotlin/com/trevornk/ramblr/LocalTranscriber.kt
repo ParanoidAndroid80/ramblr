@@ -207,6 +207,8 @@ class LocalTranscriber private constructor(private val recognizer: OfflineRecogn
             val ctcModel = findFile(p, "model")
             if (ctcModel != null) {
                 return OfflineRecognizerConfig(
+                    // GigaAM v4's published CTC export expects 64 mel bins.
+                    featConfig = FeatureConfig(featureDim = if (dir.name.startsWith("giga-am-v4-e2e-ctc-int8")) 64 else 80),
                     modelConfig = OfflineModelConfig(
                         nemo = OfflineNemoEncDecCtcModelConfig(model = ctcModel),
                         tokens = tokens,

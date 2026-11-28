@@ -32,6 +32,18 @@ class LocalTranscriberDetectModelConfigTest {
         return dir
     }
 
+    @Test fun `GigaAM v4 CTC uses the NeMo graph with 64 mel features`() {
+        val dir = tempModelDir(
+            "giga-am-v4-e2e-ctc-int8",
+            listOf("model.int8.onnx", "tokens.txt"),
+        )
+        val config = LocalTranscriber.detectModelConfig(dir)
+
+        assertNotNull(config)
+        assertTrue(config!!.modelConfig.nemo.model.endsWith("model.int8.onnx"))
+        assertEquals(64, config.featConfig.featureDim)
+    }
+
     @Test fun `a canary-named directory with encoder plus decoder detects as canary, not whisper`() {
         val dir = tempModelDir(
             "sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8",
