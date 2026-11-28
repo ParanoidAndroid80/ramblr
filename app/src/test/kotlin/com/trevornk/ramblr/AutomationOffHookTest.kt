@@ -246,6 +246,24 @@ class AutomationOffHookTest {
 
     private val component = "com.trevornk.ramblr/.WhisperAccessibilityService"
 
+    private fun shellExecutable(): String {
+        if (!System.getProperty("os.name").startsWith("Windows")) return "sh"
+        val gitShell = java.io.File(System.getenv("ProgramFiles") ?: "C:/Program Files", "Git/bin/sh.exe")
+        require(gitShell.isFile) { "Git for Windows is required to test the generated shell command" }
+        return gitShell.absolutePath
+    }
+
+    private fun shellPath(file: java.io.File): String = file.absolutePath
+        .replace('\\', '/')
+        .replace(Regex("^([A-Za-z]):")) { "/${it.groupValues[1].lowercase()}" }
+
+    private fun shellProcess(command: String, fakeSettings: java.io.File): ProcessBuilder =
+        ProcessBuilder(
+            shellExecutable(),
+            "-c",
+            command.replace("settings --user", "'${shellPath(fakeSettings)}' --user"),
+        )
+
     @Test
     fun `enable command targets the given numeric user explicitly, like the off command`() {
         val command = automationOffHookEnableCommand(component, userId = 10)
@@ -323,12 +341,12 @@ class AutomationOffHookTest {
                 op=$1; ns=$2; key=$3
                 if [ "${'$'}op" = "get" ] && [ "${'$'}key" = "enabled_accessibility_services" ]; then
                   if [ "${'$'}FAIL_READ" = "1" ]; then exit 1; fi
-                  if [ -f "${stateFile.absolutePath}" ]; then cat "${stateFile.absolutePath}"; else echo null; fi
+                  if [ -f "${shellPath(stateFile)}" ]; then cat "${shellPath(stateFile)}"; else echo null; fi
                   exit 0
                 fi
                 if [ "${'$'}op" = "put" ] && [ "${'$'}key" = "enabled_accessibility_services" ]; then
                   if [ "${'$'}FAIL_WRITE" = "1" ]; then exit 1; fi
-                  printf '%s' "$4" > "${stateFile.absolutePath}"
+                  printf '%s' "$4" > "${shellPath(stateFile)}"
                   exit 0
                 fi
                 if [ "${'$'}op" = "put" ] && [ "${'$'}key" = "accessibility_enabled" ]; then
@@ -341,8 +359,7 @@ class AutomationOffHookTest {
             fakeSettings.setExecutable(true)
 
             val command = automationOffHookEnableCommand(component, userId)
-            val pb = ProcessBuilder("sh", "-c", command)
-            pb.environment()["PATH"] = dir.absolutePath + ":" + System.getenv("PATH")
+            val pb = shellProcess(command, fakeSettings)
             if (failRead) pb.environment()["FAIL_READ"] = "1"
             if (failWrite) pb.environment()["FAIL_WRITE"] = "1"
             pb.redirectErrorStream(false)
@@ -367,7 +384,7 @@ class AutomationOffHookTest {
     @Test
     fun `harness -- empty list adds the component and enables the service`() {
         val result = runEnableCommand(component, userId = 0, initialList = null)
-        assertEquals(0, result.exitCode)
+        assertEquals(result.stderr, 0, result.exitCode)
         assertEquals(component, result.finalList)
     }
 
@@ -408,18 +425,17 @@ class AutomationOffHookTest {
                 shift; shift
                 op=$1; key=$3
                 if [ "${'$'}op" = "get" ] && [ "${'$'}key" = "enabled_accessibility_services" ]; then
-                  cat "${stateFile.absolutePath}"; exit 0
+                  cat "${shellPath(stateFile)}"; exit 0
                 fi
                 if [ "${'$'}op" = "put" ] && [ "${'$'}key" = "enabled_accessibility_services" ]; then
-                  printf '%s' "$4" > "${stateFile.absolutePath}"; exit 0
+                  printf '%s' "$4" > "${shellPath(stateFile)}"; exit 0
                 fi
                 exit 0
                 """.trimIndent()
             )
             fakeSettings.setExecutable(true)
             val command = automationOffHookEnableCommand(component, userId = 0)
-            val pb = ProcessBuilder("sh", "-c", command)
-            pb.environment()["PATH"] = dir.absolutePath + ":" + System.getenv("PATH")
+            val pb = shellProcess(command, fakeSettings)
             pb.start().waitFor()
             val afterFirst = stateFile.readText()
             pb.start().waitFor()
@@ -455,15 +471,14 @@ class AutomationOffHookTest {
             fakeSettings.writeText(
                 """
                 #!/bin/sh
-                echo "user=${'$'}2" >> "${dir.absolutePath}/calls.log"
+                echo "user=${'$'}2" >> "${shellPath(java.io.File(dir, "calls.log"))}"
                 if [ "$3" = "get" ]; then echo null; exit 0; fi
                 exit 0
                 """.trimIndent()
             )
             fakeSettings.setExecutable(true)
             val command = automationOffHookEnableCommand(component, userId = 10)
-            val pb = ProcessBuilder("sh", "-c", command)
-            pb.environment()["PATH"] = dir.absolutePath + ":" + System.getenv("PATH")
+            val pb = shellProcess(command, fakeSettings)
             pb.start().waitFor()
             val log = java.io.File(dir, "calls.log").readText()
             assertTrue(log.lines().filter { it.isNotBlank() }.all { it == "user=10" })

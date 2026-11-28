@@ -61,9 +61,9 @@ class ModelDownloaderTest {
         // 100MB on disk, ~12.66% WER vs. ~7.5%), so it was never a real choice, just confusion.
         // Back to 4 for #197: Parakeet Unified 0.6B added as the best-English tier -- unlike
         // Moonshine it earns its slot with a real, measured quality edge (~5.9% vs ~7.5% WER).
-        assertEquals(5, MODEL_CATALOG.size)
+        assertEquals(6, MODEL_CATALOG.size)
         assertTrue(MODEL_CATALOG.any { it.recommended })
-        assertTrue(MODEL_CATALOG.all { it.archive.startsWith("sherpa-onnx-") || it.archive == "giga-am-v3-e2e-rnnt-ru" })
+        assertTrue(MODEL_CATALOG.all { it.archive.startsWith("sherpa-onnx-") || it.archive in setOf("giga-am-v3-e2e-rnnt-ru", "giga-am-v4-e2e-ctc-int8") })
         assertTrue(MODEL_CATALOG.all { it.sizeMb > 0 })
     }
 
@@ -104,12 +104,14 @@ class ModelDownloaderTest {
             "sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8" to 153_692_328L,
             // Hugging Face revision d63719e, four pinned files (2026-10-06).
             "giga-am-v3-e2e-rnnt-ru" to 231_897_202L,
+            // Pinned Hugging Face revision b383b237, INT8 graph plus tokens (2026-11-28).
+            "giga-am-v4-e2e-ctc-int8" to 242_081_780L,
             "sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06" to 57_267_600L,
         )
 
         for (model in MODEL_CATALOG + STREAMING_MODEL_CATALOG) {
             if (model.parts.isNotEmpty()) {
-                assertEquals(4, model.parts.size)
+                assertTrue(model.parts.size == 2 || model.parts.size == 4)
                 assertTrue(model.parts.all { it.sha256.matches(Regex("[a-f0-9]{64}")) })
             }
             val bytes = realBytes[model.archive]
@@ -197,8 +199,9 @@ class ModelDownloaderTest {
     @Test fun `streaming model installs under a separate streaming_models directory`() {
         withTempDir { tmp ->
             val dir = ModelDownloader.modelDirPath(tmp, STREAMING_MODEL)
-            assertTrue(dir.path.contains("/streaming_models/"))
-            assertFalse(dir.path.contains("/models/"))
+            val path = dir.path.replace('\\', '/')
+            assertTrue(path.contains("/streaming_models/"))
+            assertFalse(path.contains("/models/"))
         }
     }
 
@@ -357,9 +360,10 @@ class ModelDownloaderTest {
     @Test fun `local cleanup model installs under its own cleanup_models directory`() {
         withTempDir { tmp ->
             val dir = ModelDownloader.modelDirPath(tmp, LOCAL_CLEANUP_MODEL)
-            assertTrue(dir.path.contains("/cleanup_models/"))
-            assertFalse(dir.path.contains("/models/"))
-            assertFalse(dir.path.contains("/streaming_models/"))
+            val path = dir.path.replace('\\', '/')
+            assertTrue(path.contains("/cleanup_models/"))
+            assertFalse(path.contains("/models/"))
+            assertFalse(path.contains("/streaming_models/"))
         }
     }
 

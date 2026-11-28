@@ -56,7 +56,7 @@ class SpokenNumberNormalizerTest {
     @Test fun `eval samples normalize their measured numeric phrases`() {
         val dir = File("src/test/resources/eval_samples").takeIf { it.isDirectory }
             ?: File("app/src/test/resources/eval_samples")
-        fun sample(name: String) = File(dir, name).readText()
+        fun sample(name: String) = File(dir, name).readText().replace("\r\n", "\n")
         assertEquals(
             "pick up the dry cleaning on the way home it should be ready by 5\n",
             SpokenNumberNormalizer.normalize(sample("quick_note_02.txt")).text,
